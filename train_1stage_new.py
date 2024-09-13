@@ -7,13 +7,14 @@ import os
 import sys
 import argparse
 import time
-import dataloader
-import model
+import dataloader_new as dataloader
+import model_new as model
 import Myloss
 import numpy as np
 from torchvision import transforms
 from torch.utils.tensorboard import SummaryWriter
 from pytorch_msssim import ssim
+from test_1stage_new import test
 
 
 
@@ -55,8 +56,10 @@ def train(config):
     # light_net.train()
     bitenhance.train()
     loss_idx_value = 0
+    iteration = 0
     for epoch in range(config.num_epochs):
-        for iteration, img_lowlight, img_bitplane in enumerate(train_loader):
+        for img_lowlight, img_bitplane in train_loader:
+            iteration += 1
             img_lowlight = img_lowlight.cuda()
             img_bitplane = img_bitplane.cuda()
             # n, c, h, w = img_lowlight.size()
@@ -84,36 +87,38 @@ def train(config):
             loss_locl = 1000 * torch.mean(L_locl(enhanced_image, img_lowlight))  # 800
             loss_gcol = 1500 * torch.mean(L_gcolor(enhanced_image))  # 20
 
-            loss = loss_exp + loss_smo + loss_locl + loss_gcol# + loss_spa#+ loss_col# + Loss_TV#+ loss_spa# + loss_smooth #+ loss_noise + loss_exp+ loss_col+ loss_spa  Loss_TV +  loss_locl
+            loss_light = loss_exp + loss_smo + loss_locl + loss_gcol# + loss_spa#+ loss_col# + Loss_TV#+ loss_spa# + loss_smooth #+ loss_noise + loss_exp+ loss_col+ loss_spa  Loss_TV +  loss_locl
             loss_idx_value += 1
 
             optimizer_light.zero_grad()
-            loss.backward()
+            #loss_light.backward(retain_graph=True)
+            loss_light.backward()
             torch.nn.utils.clip_grad_norm(bitenhance.light_net.parameters(),config.grad_clip_norm)
             optimizer_light.step()
 
             # img_final = denoise_net(img_normlight_noise)
-            img_normlight = enhanced_image
-            loss_deno = 10 * torch.mean(1 - ssim(img_final, img_normlight)) + \
+            img_normlight = enhanced_image.detach()
+            loss_deno_sb = 10 * torch.mean(1 - ssim(img_final, img_normlight)) + \
                         40 * torch.mean(L_gra(img_final, img_normlight))
-            loss_smo = 1 * torch.mean(L_smo(img_final))
+            loss_smo_fuck = 1 * torch.mean(L_smo(img_final))
             # loss_deno = 50000 * torch.mean(criterion(enhanced_image, xe))
             # loss_deno = 100 * torch.mean((1 - ssim(xd, img_lowlight)))
-            loss = loss_deno + loss_smo
+            loss_noise = loss_deno_sb + loss_smo_fuck
 
             optimizer_denoise.zero_grad()
-            loss.backward()
+            loss_noise.backward()
             torch.nn.utils.clip_grad_norm(bitenhance.denoise.parameters(), config.grad_clip_norm)
             optimizer_denoise.step()
 
-
-            if ((iteration + 1) % config.display_iter) == 0:
-                print("Loss at iteration", iteration + 1, ":", loss.item())
-            if ((iteration + 1) % config.snapshot_iter) == 0:
-                torch.save({'net': bitenhance.state_dict(), 'optimizer_light': optimizer_light.state_dict(), 'optimizer_denoise': optimizer_denoise.state_dict()},
-                           config.snapshots_folder + "Epoch" + str(epoch) + '.pth')
             scheduler_light.step()
             scheduler_denoise.step()
+
+            if (iteration % config.display_iter) == 0:
+                #print("Loss at iteration", iteration + 1, ":", loss_light.item(), loss_noise.item())
+                print(f"Loss at iteration {iteration}: {loss_light.item():.4f}, {loss_noise.item():.4f}")
+            #if (iteration % config.snapshot_iter) == 0:
+        torch.save({'net': bitenhance.state_dict(), 'optimizer_light': optimizer_light.state_dict(), 'optimizer_denoise': optimizer_denoise.state_dict()}, config.snapshots_folder + "Epoch" + str(epoch) + '.pth')
+        test(epoch)
 
 
 
@@ -122,21 +127,22 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
 
     # Input Parameters
-    parser.add_argument('--lowlight_images_path', type=str, default="data/test_data/low_eval")
-    parser.add_argument('--lr', type=float, default=0.00001)#0.00001
+    parser.add_argument('--lowlight_images_path', type=str, default="/home/lkang/datasets/lol_v1/our485/low")
+    #parser.add_argument('--lr', type=float, default=0.00001)#0.00001
+    parser.add_argument('--lr', type=float, default=1e-6)#0.00001
 
     parser.add_argument('--weight_decay', type=float, default=0.0001)
     parser.add_argument('--grad_clip_norm', type=float, default=0.1)
 
     parser.add_argument('--num_epochs', type=int, default=500)  # initial value 200
-    parser.add_argument('--train_batch_size', type=int, default=8)
+    parser.add_argument('--train_batch_size', type=int, default=48)
     parser.add_argument('--val_batch_size', type=int, default=4)
-    parser.add_argument('--num_workers', type=int, default=4)
+    parser.add_argument('--num_workers', type=int, default=8)
     parser.add_argument('--display_iter', type=int, default=10)
     parser.add_argument('--snapshot_iter', type=int, default=10)
     parser.add_argument('--snapshots_folder', type=str, default="snapshots_light/")
     parser.add_argument('--load_pretrain', type=bool, default=False)
-    parser.add_argument('--pretrain_dir', type=str, default= "snapshots/pretrained.pth")
+    parser.add_argument('--pretrain_dir', type=str, default="")
 
     config = parser.parse_args()
 
@@ -147,11 +153,4 @@ if __name__ == "__main__":
     train(config)
     end1 = time.perf_counter()
     print("final is in : %s Seconds " % (end1 - start1))
-
-
-
-
-
-
-
 

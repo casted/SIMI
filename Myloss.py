@@ -10,6 +10,25 @@ import numpy as np
 def rgb_to_grayscale(s):
     return ((s[:,0,:,:]+ s[:,1,:,:] +s[:,2,:,:])/3).unsqueeze(1)
 
+class L_gradient(nn.Module):
+    def __init__(self):
+        super(L_gradient, self).__init__()
+
+    def forward(self, x1, x2):  # def forward(self, image, src,org):
+        batch_size = x1.size()[0]
+        h_x = x1.size()[2]
+        w_x = x1.size()[3]
+        count_h = (x1.size()[2] - 1) * x1.size()[3]
+        count_w = x1.size()[2] * (x1.size()[3] - 1)
+        h_g1 = x1[:, :, 1:, :] - x1[:, :, :h_x - 1, :]
+        h_g2 = x2[:, :, 1:, :] - x2[:, :, :h_x - 1, :]
+        w_g1 = x1[:, :, :, 1:] - x1[:, :, :, :w_x - 1]
+        w_g2 = x2[:, :, :, 1:] - x2[:, :, :, :w_x - 1]
+        h_tv = torch.pow((h_g1 - h_g2), 2).sum()
+        w_tv = torch.pow((w_g1 - w_g2), 2).sum()
+        return 2 * (h_tv / count_h + w_tv / count_w) / batch_size
+
+
 def gradient2(img):
     height = img.size(2)
     width = img.size(3)
