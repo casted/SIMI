@@ -118,7 +118,9 @@ def train(config):
                 print(f"Loss at iteration {iteration}: {loss_light.item():.4f}, {loss_noise.item():.4f}")
             #if (iteration % config.snapshot_iter) == 0:
         torch.save({'net': bitenhance.state_dict(), 'optimizer_light': optimizer_light.state_dict(), 'optimizer_denoise': optimizer_denoise.state_dict()}, config.snapshots_folder + "Epoch" + str(epoch) + '.pth')
+        print(f"第{epoch}结束啦！！！愉快的测试环节开始啦啦啦啦！！！")
         test(epoch)
+        print(f"第{epoch}的测试环节结束啦QAQ TAT！！！愉快的训练环节开始啦啦啦啦！！！")
 
 
 
@@ -127,15 +129,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
 
     # Input Parameters
-    parser.add_argument('--lowlight_images_path', type=str, default="/home/lkang/datasets/lol_v1/our485/low")
+    parser.add_argument('--lowlight_images_path', type=str, default="../SICE/Dataset_Part1")
     #parser.add_argument('--lr', type=float, default=0.00001)#0.00001
-    parser.add_argument('--lr', type=float, default=1e-6)#0.00001
+    parser.add_argument('--lr', type=float, default=1e-4)#0.00001
 
     parser.add_argument('--weight_decay', type=float, default=0.0001)
     parser.add_argument('--grad_clip_norm', type=float, default=0.1)
 
     parser.add_argument('--num_epochs', type=int, default=500)  # initial value 200
-    parser.add_argument('--train_batch_size', type=int, default=48)
+    parser.add_argument('--train_batch_size', type=int, default=12)
     parser.add_argument('--val_batch_size', type=int, default=4)
     parser.add_argument('--num_workers', type=int, default=8)
     parser.add_argument('--display_iter', type=int, default=10)

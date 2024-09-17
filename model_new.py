@@ -3,9 +3,9 @@ import torch.nn as nn
 import numpy as np
 import torch.nn.functional as F
 
-TAIL_FLAG = False # True: plus tail  False: none
-LIGHT_FLAG = False # True: conv   False: none
-DENO_FLAG = False # same as above
+TAIL_FLAG = True  # True: plus tail  False: none
+LIGHT_FLAG = False  # True: conv   False: none
+DENO_FLAG = False  # same as above
 
 
 def reflection(im):
@@ -31,7 +31,7 @@ class denoise_net(nn.Module):
         number_f = 32
         self.bn = nn.BatchNorm2d(number_f)
 
-        self.d_e_conv1 = nn.Conv2d(3, number_f, 3, 1, 1, bias=True)
+        self.d_e_conv1 = nn.Conv2d(3 * 1, number_f, 3, 1, 1, bias=True)
         self.d_e_conv2 = nn.Conv2d(number_f, number_f, 3, 1, 1, bias=True)
         self.d_e_conv3 = nn.Conv2d(number_f, number_f, 3, 1, 1, bias=True)
         self.d_e_conv4 = nn.Conv2d(number_f, number_f, 3, 1, 1, bias=True)
@@ -40,20 +40,25 @@ class denoise_net(nn.Module):
         self.d_e_conv7 = nn.Conv2d(number_f * 2, 3, 3, 1, 1, bias=True)
         # self.AttentionTail = AttentionTail(3 + 3 * 8)
         if DENO_FLAG:
-            self.Conv = nn.ModuleList([ConvBNReLU(3 * 8, 18),
-                                       ConvBNReLU(18, 18, dilation=2),
-                                       ConvBNReLU(18, 12, dilation=3)])
-            self.Conv2 = nn.ModuleList([ConvBNReLU(3 * 2 + 12, 9),
-                                        ConvBNReLU(9, 9, dilation=2),
-                                        ConvBNReLU(9, 3, dilation=3)])
+            self.Conv = nn.ModuleList([ConvBNReLU(3 * 4, 10),
+                                       ConvBNReLU(10, 10, dilation=2),
+                                       ConvBNReLU(10, 6, dilation=3)])
+            self.Conv2 = nn.ModuleList([ConvBNReLU(3 * 2 + 6, 6),
+                                        ConvBNReLU(6, 6, dilation=2),
+                                        ConvBNReLU(6, 3, dilation=3)])
 
-            self.CBAMLayer2 = CBAMLayer(12 + 3*2)
+            self.CBAMLayer2 = CBAMLayer(6 + 3 * 2)
         else:
-            self.Conv2 = nn.ModuleList([ConvBNReLU(3 * 10, 15),
-                                        ConvBNReLU(15, 15, dilation=2),
-                                        ConvBNReLU(15, 3, dilation=3)])
+            # self.Conv2 = nn.ModuleList([ConvBNReLU(3 * 5, 3 * 5),
+            #                             ConvBNReLU(3 * 5, 3 * 5, dilation=2),
+            #                             ConvBNReLU(3 * 5, 3 * 5, dilation=3)])
+            #
+            # self.CBAMLayer2 = CBAMLayer(3 * 5)
+            self.Conv2 = nn.ModuleList([ConvBNReLU(3 * 1, 3 * 1),
+                                        ConvBNReLU(3 * 1, 3 * 1, dilation=2),
+                                        ConvBNReLU(3 * 1, 3 * 1, dilation=3)])
 
-            self.CBAMLayer2 = CBAMLayer(3*10)
+            # self.CBAMLayer2 = CBAMLayer(3 * 5)
 
         # self.e_conv03 = nn.Conv2d(number_f, 3, 3, 1, 1, bias=True)
         # self.e_conv7_a = nn.Conv2d(number_f, 3, 3, 1, 1, bias=True)
@@ -74,15 +79,24 @@ class denoise_net(nn.Module):
             if DENO_FLAG:
                 for i, l in enumerate(self.Conv):
                     bitplane = l(bitplane)
-                x_denoise = torch.cat((x_denoise, xo, bitplane), dim=1)
+                # x_denoise = torch.cat((x_denoise, xo, bitplane), dim=1)
+                x_denoise = torch.cat((x_denoise, bitplane), dim=1)
                 x_denoise = self.CBAMLayer2(x_denoise)
                 for i, l in enumerate(self.Conv2):
                     x_denoise = l(x_denoise)
             else:
-                x_denoise = torch.cat((x_denoise, xo, bitplane), dim=1)
-                x_denoise = self.CBAMLayer2(x_denoise)
+                # x_denoise = torch.cat((x_denoise, xo, bitplane), dim=1)
+                # x_denoise = torch.cat((x_denoise, bitplane), dim=1)
+                # x_denoise = self.CBAMLayer2(x_denoise)
                 for i, l in enumerate(self.Conv2):
                     x_denoise = l(x_denoise)
+
+        # for i, l in enumerate(self.Conv):
+        #     bitplane = l(bitplane)
+        # x_denoise = torch.cat((x_denoise, xo, bitplane), dim=1)
+        # x_denoise = self.CBAMLayer2(x_denoise)
+        # for i, l in enumerate(self.Conv2):
+        #     x_denoise = l(x_denoise)
 
         x1 = self.relu(self.d_e_conv1(x_denoise))
         # p1 = self.maxpool(d_x1)
@@ -111,7 +125,7 @@ class light_net(nn.Module):
         self.sigmoid = nn.Sigmoid()
         number_f = 32
 
-        self.e_conv1 = nn.Conv2d(3, number_f, 3, 1, 1, bias=True)
+        self.e_conv1 = nn.Conv2d(3 * 7, number_f, 3, 1, 1, bias=True)
         self.e_conv1_a = nn.Conv2d(number_f, 3, 3, 1, 1, bias=True)
         self.e_conv1_b = nn.Conv2d(number_f, 3, 3, 1, 1, bias=True)
 
@@ -139,31 +153,32 @@ class light_net(nn.Module):
         self.e_conv7_a = nn.Conv2d(number_f, 3, 3, 1, 1, bias=True)
         self.e_conv7_b = nn.Conv2d(number_f, 3, 3, 1, 1, bias=True)
         if LIGHT_FLAG:
-            self.Conv = nn.ModuleList([ConvBNReLU(3 * 8, 18),
-                                       ConvBNReLU(18, 18, dilation=2),
-                                       ConvBNReLU(18, 12, dilation=3)])
-            self.Conv1 = nn.ModuleList([ConvBNReLU(3 + 12, 7),
+            self.Conv = nn.ModuleList([ConvBNReLU(3 * 4, 10),
+                                       ConvBNReLU(10, 10, dilation=2),
+                                       ConvBNReLU(10, 6, dilation=3)])
+            self.Conv1 = nn.ModuleList([ConvBNReLU(3 + 6, 7),
                                         ConvBNReLU(7, 7, dilation=2),
                                         ConvBNReLU(7, 3, dilation=3)])
-            self.CBAMLayer = CBAMLayer(3 + 12)
+            self.CBAMLayer = CBAMLayer(3 + 6)
         else:
-            self.Conv1 = nn.ModuleList([ConvBNReLU(3 * 9, 16),
-                                        ConvBNReLU(16, 16, dilation=2),
-                                        ConvBNReLU(16, 3, dilation=3)])
-            self.CBAMLayer = CBAMLayer(3 * 9)
+            self.Conv1 = nn.ModuleList([ConvBNReLU(3 * 7, 3 * 7),
+                                        ConvBNReLU(3 * 7, 3 * 7, dilation=2),
+                                        ConvBNReLU(3 * 7, 3 * 7, dilation=3)])
+            self.CBAMLayer = CBAMLayer(3 * 7)
 
         # self.denoise = denoise_net()
 
-    # self.e_conv0r = nn.Conv2d(number_f * 2, 18, 3, 1, 1, bias=True)
-    #
-    # self.e_conv14 = nn.Conv2d(number_f, number_f, 3, 1, 1, bias=True)
-    # self.e_conv15 = nn.Conv2d(number_f * 2, number_f, 3, 1, 1, bias=True)
-    # self.e_conv16 = nn.Conv2d(number_f * 2, number_f, 3, 1, 1, bias=True)
-    # self.e_conv1r = nn.Conv2d(number_f * 2, 18, 3, 1, 1, bias=True)
-    # self.maxpool = nn.MaxPool2d(2, stride=2, return_indices=False, ceil_mode=False)
-    # self.upsample = nn.UpsamplingBilinear2d(scale_factor=2)
-    # self.bn = nn.BatchNorm2d(number_f)
+        # self.e_conv0r = nn.Conv2d(number_f * 2, 18, 3, 1, 1, bias=True)
+        #
+        # self.e_conv14 = nn.Conv2d(number_f, number_f, 3, 1, 1, bias=True)
+        # self.e_conv15 = nn.Conv2d(number_f * 2, number_f, 3, 1, 1, bias=True)
+        # self.e_conv16 = nn.Conv2d(number_f * 2, number_f, 3, 1, 1, bias=True)
+        # self.e_conv1r = nn.Conv2d(number_f * 2, 18, 3, 1, 1, bias=True)
+        # self.maxpool = nn.MaxPool2d(2, stride=2, return_indices=False, ceil_mode=False)
+        # self.upsample = nn.UpsamplingBilinear2d(scale_factor=2)
+        # self.bn = nn.BatchNorm2d(number_f)
         self._initialize_weights()
+
     def _initialize_weights(self):
         for m in self.modules():
             if isinstance(m, nn.Conv2d):
@@ -173,21 +188,31 @@ class light_net(nn.Module):
                 nn.init.zeros_(m.bias)
 
     def forward(self, xo, bitplane):
+        # print(xo.shape)
+        # print(bitplane.shape)
+        # exit()
         if TAIL_FLAG:
             if LIGHT_FLAG:
                 for i, l in enumerate(self.Conv):
                     bitplane = l(bitplane)
-                xo = torch.cat((xo, bitplane), dim=1)
-                xo = self.CBAMLayer(xo)
+                xo1 = torch.cat((xo, bitplane), dim=1)
+                xo1 = self.CBAMLayer(xo1)
                 for i, l in enumerate(self.Conv1):
-                    xo = l(xo)
+                    xo1 = l(xo1)
             else:
-                xo = torch.cat((xo, bitplane), dim=1)
-                xo = self.CBAMLayer(xo)
+                xo1 = torch.cat((xo, bitplane), dim=1)
+                xo1 = self.CBAMLayer(xo1)
                 for i, l in enumerate(self.Conv1):
-                    xo = l(xo)
-        
-        x1 = self.relu(self.e_conv1(xo))
+                    xo1 = l(xo1)
+
+        # for i, l in enumerate(self.Conv):
+        #     bitplane = l(bitplane)
+        # xo = torch.cat((xo, bitplane), dim=1)
+        # xo = self.CBAMLayer(xo)
+        # for i, l in enumerate(self.Conv1):
+        #     xo = l(xo)
+
+        x1 = self.relu(self.e_conv1(xo1))
         x1_a = self.tanh(self.e_conv1_a(x1))
         x1_b = self.sigmoid(self.e_conv1_a(x1)) * 0.5 + 0.5
 
@@ -226,11 +251,12 @@ class light_net(nn.Module):
         for i in np.arange(7):
             # xo = xo + xr[:, 3 * i:3 * i + 3, :, :] * torch.maximum(xo * (xr1[:, 3 * i:3 * i + 3, :, :] - xo) * (1 / xr1[:, 3 * i:3 * i + 3, :, :]),0*xo)
             xo = xo + xr[:, 3 * i:3 * i + 3, :, :] * 1 / (
-                        1 + torch.exp(-10 * (-xo + xr1[:, 3 * i:3 * i + 3, :, :] - 0.1))) * xo * (
-                             xr1[:, 3 * i:3 * i + 3, :, :] - xo) * (1 / xr1[:, 3 * i:3 * i + 3, :, :])
+                    1 + torch.exp(-10 * (-xo + xr1[:, 3 * i:3 * i + 3, :, :] - 0.1))) * xo * (
+                         xr1[:, 3 * i:3 * i + 3, :, :] - xo) * (1 / xr1[:, 3 * i:3 * i + 3, :, :])
 
         # x_out = self.denoise(xo)
         return xo, xr, xr1
+
 
 class CBAMLayer(nn.Module):
     def __init__(self, channel, reduction=4, spatial_kernel=7):
@@ -268,6 +294,7 @@ class CBAMLayer(nn.Module):
         x = spatial_out * x
         return x
 
+
 class AttentionTail(nn.Module):
     def __init__(self, channels: int):
         super(AttentionTail, self).__init__()
@@ -286,6 +313,7 @@ class AttentionTail(nn.Module):
         attention = torch.sigmoid(self._conv2(attention))
         # attention = self._conv2(attention)
         return x * attention
+
 
 class ConvBNReLU(nn.Module):
     def __init__(self, in_ch: int, out_ch: int, kernel_size: int = 3, dilation: int = 1):
@@ -307,27 +335,27 @@ class bitenhanced(nn.Module):
         self.light_net = light_net()
         self.denoise = denoise_net()
 
-        #self.Conv1 = nn.ModuleList([ConvBNReLU(3 * 9, 16),
+        # self.Conv1 = nn.ModuleList([ConvBNReLU(3 * 9, 16),
         #                            ConvBNReLU(16, 16, dilation=2),
         #                            ConvBNReLU(16, 3, dilation=3)])
-        #self.Conv2 = nn.ModuleList([ConvBNReLU(3 * 10, 16),
+        # self.Conv2 = nn.ModuleList([ConvBNReLU(3 * 10, 16),
         #                            ConvBNReLU(16, 16, dilation=2),
         #                            ConvBNReLU(16, 3, dilation=3)])
-        #self.CBAMLayer = CBAMLayer(3*9)
+        # self.CBAMLayer = CBAMLayer(3*9)
         # self.AttentionTail = AttentionTail(3 + 3 * 8)
-        #self.CBAMLayer2 = CBAMLayer(3*10)
+        # self.CBAMLayer2 = CBAMLayer(3*10)
 
     def forward(self, xo, bitplane):
-        #x = torch.cat((xo, bit_plane), dim=1)
-        #x = self.CBAMLayer(x)
-        #for i, l in enumerate(self.Conv1):
+        # x = torch.cat((xo, bit_plane), dim=1)
+        # x = self.CBAMLayer(x)
+        # for i, l in enumerate(self.Conv1):
         #    x = l(x)
         # x = self.Conv1(x)
         x_light, xr, xr1 = self.light_net(xo, bitplane)
 
-        #x_denoise = torch.cat((x_light, xo, bit_plane), dim=1)
-        #x_denoise = self.CBAMLayer2(x_denoise)
-        #for i, l in enumerate(self.Conv2):
+        # x_denoise = torch.cat((x_light, xo, bit_plane), dim=1)
+        # x_denoise = self.CBAMLayer2(x_denoise)
+        # for i, l in enumerate(self.Conv2):
         #    x_denoise = l(x_denoise)
         # x_denoise = self.Conv2(x_denoise)
         x_out = self.denoise(x_light.detach(), xo, bitplane)
