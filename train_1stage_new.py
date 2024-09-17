@@ -115,7 +115,8 @@ def train(config):
 
             if (iteration % config.display_iter) == 0:
                 #print("Loss at iteration", iteration + 1, ":", loss_light.item(), loss_noise.item())
-                print(f"Loss at iteration {iteration}: {loss_light.item():.4f}, {loss_noise.item():.4f}")
+                #print(f"Loss at iteration {iteration}: {loss_light.item():.4f}, {loss_noise.item():.4f}")
+                print(f"Loss at iteration {iteration}: [loss: {loss_light.item():.4f}] loss_smo: {loss_smo.item():.4f}, loss_exp: {loss_exp.item():.4f}, loss_locl: {loss_locl.item():.4f}, loss_gcol: {loss_gcol.item():.4f}, loss_noise: {loss_noise.item():.4f}")
             #if (iteration % config.snapshot_iter) == 0:
         torch.save({'net': bitenhance.state_dict(), 'optimizer_light': optimizer_light.state_dict(), 'optimizer_denoise': optimizer_denoise.state_dict()}, config.snapshots_folder + "Epoch" + str(epoch) + '.pth')
         print(f"第{epoch}结束啦！！！愉快的测试环节开始啦啦啦啦！！！")
