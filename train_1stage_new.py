@@ -62,54 +62,27 @@ def train(config):
             iteration += 1
             img_lowlight = img_lowlight.cuda()
             img_bitplane = img_bitplane.cuda()
-            # n, c, h, w = img_lowlight.size()
-            # sigma = 0.005 * np.random.rand(1)
-            # # sigma = 0.01
-            # gaussian_noise = np.zeros((3, h, w), dtype=np.float32)
-            # noise_r = np.random.normal(0.0, sigma, (1, h, w)).astype(np.float32)
-            # noise_g = np.random.normal(0.0, sigma/2, (1, h, w)).astype(np.float32)
-            # noise_b = np.random.normal(0.0, sigma, (1, h, w)).astype(np.float32)
-            # gaussian_noise += np.concatenate((noise_r, noise_g, noise_b), axis=0)
-            # gaussian_noise = torch.from_numpy(gaussian_noise)
-            # gaussian_noise = gaussian_noise.repeat([n, 1, 1, 1])
-            #
-            # # img_re = reflection(img_lowlight)
-            # img_lu = luminance(img_lowlight)
-            # #
-            # img_lowlight_noise = (img_lowlight + (1 - img_lu / 3) * gaussian_noise.cuda()).clip(max=1, min=0)
-            #
-            # img_re_no = reflection(img_lowlight_noise)
-            # img_lu_no = luminance(img_lowlight_noise)
-
-            # 原本的
+           
             enhanced_image,  rr1, rr2, img_final = bitenhance(img_lowlight, img_bitplane)
-            loss_smo = 1000 * L_smo(rr1) + 5000 * L_smo(rr2)  # 1000
-            loss_exp = 5 * torch.mean(L_exp(enhanced_image, img_lowlight))  # 5
-            loss_locl = 1000 * torch.mean(L_locl(enhanced_image, img_lowlight))  # 800
-            loss_gcol = 1500 * torch.mean(L_gcolor(enhanced_image))  # 20
-            # 瞎几把调版本
-            # enhanced_image, rr1, rr2, img_final = bitenhance(img_lowlight, img_bitplane)
-            # loss_smo = 10000 * L_smo(rr1) + 50000 * L_smo(rr2)  # 1000
-            # loss_exp = 5 * torch.mean(L_exp(enhanced_image, img_lowlight))  # 5
-            # loss_locl = 2000 * torch.mean(L_locl(enhanced_image, img_lowlight))  # 800
-            # loss_gcol = 3000 * torch.mean(L_gcolor(enhanced_image))  # 20
+            loss_smo = 1000 * L_smo(rr1) + 5000 * L_smo(rr2) 
+            loss_exp = 5 * torch.mean(L_exp(enhanced_image, img_lowlight))
+            loss_locl = 1000 * torch.mean(L_locl(enhanced_image, img_lowlight))
+            loss_gcol = 1500 * torch.mean(L_gcolor(enhanced_image))
+           
 
             loss_light = loss_exp + loss_smo + loss_locl + loss_gcol# + loss_spa#+ loss_col# + Loss_TV#+ loss_spa# + loss_smooth #+ loss_noise + loss_exp+ loss_col+ loss_spa  Loss_TV +  loss_locl
             loss_idx_value += 1
 
             optimizer_light.zero_grad()
-            # loss_light.backward(retain_graph=True)
             loss_light.backward()
             torch.nn.utils.clip_grad_norm(bitenhance.light_net.parameters(),config.grad_clip_norm)
             optimizer_light.step()
 
-            # img_final = denoise_net(img_normlight_noise)
             img_normlight = enhanced_image.detach()
             loss_deno_sb = 10 * torch.mean(1 - ssim(img_final, img_normlight)) + \
                         40 * torch.mean(L_gra(img_final, img_normlight))
             loss_smo_fuck = 1 * torch.mean(L_smo(img_final))
-            # loss_deno = 50000 * torch.mean(criterion(enhanced_image, xe))
-            # loss_deno = 100 * torch.mean((1 - ssim(xd, img_lowlight)))
+            
             loss_noise = 10 * (loss_deno_sb + loss_smo_fuck)
 
             optimizer_denoise.zero_grad()
@@ -126,9 +99,7 @@ def train(config):
                 print(f"Loss at iteration {iteration}: [loss: {loss_light.item():.4f}] loss_smo: {loss_smo.item():.4f}, loss_exp: {loss_exp.item():.4f}, loss_locl: {loss_locl.item():.4f}, loss_gcol: {loss_gcol.item():.4f}, loss_noise: {loss_noise.item():.4f}")
             #if (iteration % config.snapshot_iter) == 0:
         torch.save({'net': bitenhance.state_dict(), 'optimizer_light': optimizer_light.state_dict(), 'optimizer_denoise': optimizer_denoise.state_dict()}, config.snapshots_folder + "Epoch" + str(epoch) + '.pth')
-        print(f"第{epoch}结束啦！！！愉快的测试环节开始啦啦啦啦！！！")
-        test(epoch)
-        print(f"第{epoch}的测试环节结束啦QAQ TAT！！！愉快的训练环节开始啦啦啦啦！！！")
+
 
 
 
