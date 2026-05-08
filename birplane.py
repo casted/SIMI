@@ -13,11 +13,11 @@ import cv2
 
 random.seed(1143)
 output_dir = "F:/code/Low-light/Low_light-main/bitp"
-# 读取图像
+
 image_file = "F:/code/Low-light/SICE/Dataset_Part1/4/1.JPG"
 image = Image.open(image_file)
 
-# 将图像转换为RGB模式
+
 image = image.convert("RGB")
 
 # 转换为NumPy数组
