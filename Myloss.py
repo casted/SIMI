@@ -5,8 +5,7 @@ import math
 from torchvision.models.vgg import vgg16
 import numpy as np
 
-# def rgb_to_grayscale(s):
-#     return (0.2989*s[:,0,:,:]+ 0.5870*s[:,1,:,:] + 0.1140*s[:,2,:,:]).unsqueeze(1)
+
 def rgb_to_grayscale(s):
     return ((s[:,0,:,:]+ s[:,1,:,:] +s[:,2,:,:])/3).unsqueeze(1)
 
