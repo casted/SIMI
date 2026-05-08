@@ -51,30 +51,12 @@ def train(config):
     for epoch in range(config.num_epochs):
         for iteration, img_lowlight in enumerate(train_loader):
             img_lowlight = img_lowlight.cuda()
-            # n, c, h, w = img_lowlight.size()
-            # sigma = 0.005 * np.random.rand(1)
-            # # sigma = 0.01
-            # gaussian_noise = np.zeros((3, h, w), dtype=np.float32)
-            # noise_r = np.random.normal(0.0, sigma, (1, h, w)).astype(np.float32)
-            # noise_g = np.random.normal(0.0, sigma/2, (1, h, w)).astype(np.float32)
-            # noise_b = np.random.normal(0.0, sigma, (1, h, w)).astype(np.float32)
-            # gaussian_noise += np.concatenate((noise_r, noise_g, noise_b), axis=0)
-            # gaussian_noise = torch.from_numpy(gaussian_noise)
-            # gaussian_noise = gaussian_noise.repeat([n, 1, 1, 1])
-            #
-            # # img_re = reflection(img_lowlight)
-            # img_lu = luminance(img_lowlight)
-            # #
-            # img_lowlight_noise = (img_lowlight + (1 - img_lu / 3) * gaussian_noise.cuda()).clip(max=1, min=0)
-            #
-            # img_re_no = reflection(img_lowlight_noise)
-            # img_lu_no = luminance(img_lowlight_noise)
 
             enhanced_image,  rr1, rr2  = light_net(img_lowlight)
-            loss_smo = 1000 * L_smo(rr1) + 5000 * L_smo(rr2)  # 1000
-            loss_exp = 5 * torch.mean(L_exp(enhanced_image, img_lowlight))  # 5
-            loss_locl = 1000 * torch.mean(L_locl(enhanced_image, img_lowlight))  # 800
-            loss_gcol = 1500 * torch.mean(L_gcolor(enhanced_image))  # 20
+            loss_smo = 1000 * L_smo(rr1) + 5000 * L_smo(rr2)
+            loss_exp = 5 * torch.mean(L_exp(enhanced_image, img_lowlight))
+            loss_locl = 1000 * torch.mean(L_locl(enhanced_image, img_lowlight))
+            loss_gcol = 1500 * torch.mean(L_gcolor(enhanced_image))
 
             loss = loss_exp + loss_smo + loss_locl + loss_gcol# + loss_spa#+ loss_col# + Loss_TV#+ loss_spa# + loss_smooth #+ loss_noise + loss_exp+ loss_col+ loss_spa  Loss_TV +  loss_locl
             loss_idx_value += 1
