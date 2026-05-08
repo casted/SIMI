@@ -62,18 +62,13 @@ def eval(img_low, img_high, epoch):
     data_lowlight = Image.open(img_low)
     data = np.array(data_lowlight)
 
-    # 分离RGB通道
     data_r = data[:, :, 0]
     data_g = data[:, :, 1]
     data_b = data[:, :, 2]
 
-    # 将每个通道的像素值转换为二进制位数组
     def pixel_to_binary_array(image_channel):
-        # 获取图像的尺寸
         height, width = image_channel.shape
-        # 创建一个形状为 [height, width, 8] 的空白数组
         binary_array = np.zeros((height, width, 8), dtype=np.uint8)
-        # 将像素值转换为8位二进制字符串
         for i in range(height):
             for j in range(width):
                 binary_str = format(image_channel[i, j], '08b')
@@ -81,7 +76,6 @@ def eval(img_low, img_high, epoch):
                     list(binary_str), dtype=np.uint8)
         return binary_array
 
-    # 获取每个通道的二进制数组
     binary_array_r = pixel_to_binary_array(data_r)
     binary_array_g = pixel_to_binary_array(data_g)
     binary_array_b = pixel_to_binary_array(data_b)
@@ -119,10 +113,6 @@ def eval(img_low, img_high, epoch):
     psnr1 = PSNR(out0, data_highlight)
     ssim2 = ssim(out, data_highlight)
     psnr2 = PSNR(out, data_highlight)
-    print("        first blood                              第一阶段 的评价结果")
-    print(f'STAGE I: SSIM: {ssim1}, PSNR: {psnr1}, {end_time:.4f}s')
-    print("        double kill                              第二阶段 的评价结果")
-    print(f'STAGE II: SSIM: {ssim2}, PSNR: {psnr2}, {end_time:.4f}s')
 
     if not os.path.exists('nb_results'):
         os.makedirs('nb_results')
@@ -153,10 +143,6 @@ def test(epoch):
             ssim2 = ssim2 + s2
             psnr2 = psnr2 + p2
         l = len(file_list_l)
-        print("        first blood     第一阶段 的平均评价结果")
-        print(f'STAGE I: SSIM: {(ssim1 * 1.0) / l}, PSNR: {(psnr1 * 1.0) / l}')
-        print("        double kill     第二阶段 的平均评价结果")
-        print(f'STAGE II: SSIM: {(ssim2 * 1.0) / l}, PSNR: {(psnr2 * 1.0) / l}')
 
 if __name__ == '__main__':
     pass
