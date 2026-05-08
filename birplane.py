@@ -12,8 +12,9 @@ import random
 import cv2
 
 random.seed(1143)
+output_dir = "F:/code/Low-light/Low_light-main/bitp"
 # 读取图像
-image_file = "data/test_data/low_eval/1.png"
+image_file = "F:/code/Low-light/SICE/Dataset_Part1/4/1.JPG"
 image = Image.open(image_file)
 
 # 将图像转换为RGB模式
@@ -48,42 +49,55 @@ binary_array_transposed_r = np.transpose(binary_array_r, (2, 0, 1))
 binary_array_transposed_g = np.transpose(binary_array_g, (2, 0, 1))
 binary_array_transposed_b = np.transpose(binary_array_b, (2, 0, 1))
 
-fig, axes = plt.subplots(2, 4, figsize=(15, 7))
-for i in range(8):
-    ax = axes[i // 4, i % 4]
-    ax.imshow(binary_array_transposed_r[i], cmap='gray', vmin=0, vmax=1)
-    ax.set_title(f'R Bit Plane {i}')
-    ax.axis('off')
-plt.tight_layout()
-plt.show()
-
-fig, axes = plt.subplots(2, 4, figsize=(15, 7))
-for i in range(8):
-    ax = axes[i // 4, i % 4]
-    ax.imshow(binary_array_transposed_g[i], cmap='gray', vmin=0, vmax=1)
-    ax.set_title(f'G Bit Plane {i}')
-    ax.axis('off')
-plt.tight_layout()
-plt.show()
-
-fig, axes = plt.subplots(2, 4, figsize=(15, 7))
-for i in range(8):
-    ax = axes[i // 4, i % 4]
-    ax.imshow(binary_array_transposed_b[i], cmap='gray', vmin=0, vmax=1)
-    ax.set_title(f'B Bit Plane {i}')
-    ax.axis('off')
-plt.tight_layout()
-plt.show()
-
-# output_dir = 'bit_planes'
-# if not os.path.exists(output_dir):
-#     os.makedirs(output_dir)
-#
-# # 保存每个位平面为图像
+# fig, axes = plt.subplots(2, 4, figsize=(15, 7))
 # for i in range(8):
-#     bit_plane = binary_array_transposed_r[i] * 255  # 0-1 转换为 0-255
-#     bit_plane_image = Image.fromarray(bit_plane.astype(np.uint8))
-#     bit_plane_image.save(os.path.join(output_dir, f'R bit_plane_{i}.png'))
+#     ax = axes[i // 4, i % 4]
+#     ax.imshow(binary_array_transposed_r[i], cmap='gray', vmin=0, vmax=1)
+#     ax.set_title(f'R Bit Plane {i}')
+#     ax.axis('off')
+# plt.tight_layout()
+# plt.show()
+#
+# fig, axes = plt.subplots(2, 4, figsize=(15, 7))
+# for i in range(8):
+#     ax = axes[i // 4, i % 4]
+#     ax.imshow(binary_array_transposed_g[i], cmap='gray', vmin=0, vmax=1)
+#     ax.set_title(f'G Bit Plane {i}')
+#     ax.axis('off')
+# plt.tight_layout()
+# plt.show()
+#
+# fig, axes = plt.subplots(2, 4, figsize=(15, 7))
+# for i in range(8):
+#     ax = axes[i // 4, i % 4]
+#     ax.imshow(binary_array_transposed_b[i], cmap='gray', vmin=0, vmax=1)
+#     ax.set_title(f'B Bit Plane {i}')
+#     ax.axis('off')
+# plt.tight_layout()
+# plt.show()
+#
+# # output_dir = 'bit_planes'
+# # if not os.path.exists(output_dir):
+# #     os.makedirs(output_dir)
+# #
+# # 保存每个位平面为图像
+for i in range(8):
+    print(i)
+    bit_plane = binary_array_transposed_r[i] * 255  # 0-1 转换为 0-255
+    bit_plane_image = Image.fromarray(bit_plane.astype(np.uint8))
+    bit_plane_image.save(os.path.join(output_dir, f'R bit_plane_{i}.png'))
+
+for i in range(8):
+    print(i)
+    bit_plane = binary_array_transposed_g[i] * 255  # 0-1 转换为 0-255
+    bit_plane_image = Image.fromarray(bit_plane.astype(np.uint8))
+    bit_plane_image.save(os.path.join(output_dir, f'G bit_plane_{i}.png'))
+
+for i in range(8):
+    print(i)
+    bit_plane = binary_array_transposed_b[i] * 255  # 0-1 转换为 0-255
+    bit_plane_image = Image.fromarray(bit_plane.astype(np.uint8))
+    bit_plane_image.save(os.path.join(output_dir, f'B bit_plane_{i}.png'))
 
 exit()
 data_lowlight = (np.asarray(data_lowlight) / 255.0)

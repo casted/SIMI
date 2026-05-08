@@ -81,17 +81,24 @@ def train(config):
             # img_re_no = reflection(img_lowlight_noise)
             # img_lu_no = luminance(img_lowlight_noise)
 
+            # 原本的
             enhanced_image,  rr1, rr2, img_final = bitenhance(img_lowlight, img_bitplane)
             loss_smo = 1000 * L_smo(rr1) + 5000 * L_smo(rr2)  # 1000
             loss_exp = 5 * torch.mean(L_exp(enhanced_image, img_lowlight))  # 5
             loss_locl = 1000 * torch.mean(L_locl(enhanced_image, img_lowlight))  # 800
             loss_gcol = 1500 * torch.mean(L_gcolor(enhanced_image))  # 20
+            # 瞎几把调版本
+            # enhanced_image, rr1, rr2, img_final = bitenhance(img_lowlight, img_bitplane)
+            # loss_smo = 10000 * L_smo(rr1) + 50000 * L_smo(rr2)  # 1000
+            # loss_exp = 5 * torch.mean(L_exp(enhanced_image, img_lowlight))  # 5
+            # loss_locl = 2000 * torch.mean(L_locl(enhanced_image, img_lowlight))  # 800
+            # loss_gcol = 3000 * torch.mean(L_gcolor(enhanced_image))  # 20
 
             loss_light = loss_exp + loss_smo + loss_locl + loss_gcol# + loss_spa#+ loss_col# + Loss_TV#+ loss_spa# + loss_smooth #+ loss_noise + loss_exp+ loss_col+ loss_spa  Loss_TV +  loss_locl
             loss_idx_value += 1
 
             optimizer_light.zero_grad()
-            #loss_light.backward(retain_graph=True)
+            # loss_light.backward(retain_graph=True)
             loss_light.backward()
             torch.nn.utils.clip_grad_norm(bitenhance.light_net.parameters(),config.grad_clip_norm)
             optimizer_light.step()
@@ -103,7 +110,7 @@ def train(config):
             loss_smo_fuck = 1 * torch.mean(L_smo(img_final))
             # loss_deno = 50000 * torch.mean(criterion(enhanced_image, xe))
             # loss_deno = 100 * torch.mean((1 - ssim(xd, img_lowlight)))
-            loss_noise = loss_deno_sb + loss_smo_fuck
+            loss_noise = 10 * (loss_deno_sb + loss_smo_fuck)
 
             optimizer_denoise.zero_grad()
             loss_noise.backward()
@@ -138,11 +145,11 @@ if __name__ == "__main__":
     parser.add_argument('--grad_clip_norm', type=float, default=0.1)
 
     parser.add_argument('--num_epochs', type=int, default=500)  # initial value 200
-    parser.add_argument('--train_batch_size', type=int, default=12)
+    parser.add_argument('--train_batch_size', type=int, default=2)
     parser.add_argument('--val_batch_size', type=int, default=4)
-    parser.add_argument('--num_workers', type=int, default=8)
-    parser.add_argument('--display_iter', type=int, default=10)
-    parser.add_argument('--snapshot_iter', type=int, default=10)
+    parser.add_argument('--num_workers', type=int, default=4)
+    parser.add_argument('--display_iter', type=int, default=30)
+    parser.add_argument('--snapshot_iter', type=int, default=30)
     parser.add_argument('--snapshots_folder', type=str, default="snapshots_light/")
     parser.add_argument('--load_pretrain', type=bool, default=False)
     parser.add_argument('--pretrain_dir', type=str, default="")

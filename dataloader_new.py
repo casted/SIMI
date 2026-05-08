@@ -70,11 +70,11 @@ class lowlight_loader(data.Dataset):
         binary_array_g = pixel_to_binary_array(data_g)
         binary_array_b = pixel_to_binary_array(data_b)
         binary_array_transposed_r = np.transpose(binary_array_r, (2, 0, 1))
-        binary_array_transposed_r = binary_array_transposed_r[2:, :, :]
+        # binary_array_transposed_r = binary_array_transposed_r[2:, :, :]
         binary_array_transposed_g = np.transpose(binary_array_g, (2, 0, 1))
-        binary_array_transposed_g = binary_array_transposed_g[2:, :, :]
+        # binary_array_transposed_g = binary_array_transposed_g[2:, :, :]
         binary_array_transposed_b = np.transpose(binary_array_b, (2, 0, 1))
-        binary_array_transposed_b = binary_array_transposed_b[2:, :, :]
+        # binary_array_transposed_b = binary_array_transposed_b[2:, :, :]
         combined_array = np.concatenate(
             (binary_array_transposed_r, binary_array_transposed_g, binary_array_transposed_b), axis=0)
         bit_data = torch.from_numpy(combined_array).float()
