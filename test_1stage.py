@@ -40,45 +40,24 @@ def lowlight(image_path):
 	denoise_net = model.denoise_net().cuda()
 	light_net = model.light_net().cuda()
 
-	# denoise_net.load_state_dict(torch.load('snapshots_denoise/Epoch24.pth')['net'])
 	light_net.load_state_dict(torch.load('snapshots_light/pre_train_1.pth'))
 	start = time.time()
-	# img_re_no = reflection(data_lowlight)
-	# img_lu_no = luminance(data_lowlight)
-
-	# data_denoise = blur_layer(data_lowlight)
-	# data_lowlight = torch.where(img_lumin/3 < 0.1, data_denoise, data_lowlight)
 
 	img_normlight_noise, _, _ = light_net(data_lowlight)
-	# img_final = denoise_net(img_normlight_noise)
-
-	# enhanced_image = img_lu_de * img_re_de
-
 
 	end_time = (time.time() - start)
 
 	print(end_time)
 	image_path = image_path.replace('test_data','result')
-	# image_path = image_path.replace('LSRW', 'result_LSRW')
 	result_path = image_path
 	if not os.path.exists(image_path.replace('/'+image_path.split("/")[-1],'')):
 		os.makedirs(image_path.replace('/'+image_path.split("/")[-1],''))
 
 	torchvision.utils.save_image(img_normlight_noise, result_path)
-##################################
-	# image_path = image_path.replace('result', 'wo')
-	# # image_path = image_path.replace('low', 'result_lol')
-	# result_path = image_path
-	# if not os.path.exists(image_path.replace('/' + image_path.split("/")[-1], '')):
-	# 	os.makedirs(image_path.replace('/' + image_path.split("/")[-1], ''))
-	#
-	# torchvision.utils.save_image(enhanced_image, result_path)
 
 if __name__ == '__main__':
-# test_images
 	with torch.no_grad():
 		filePath = 'data/test_data/'
-		# filePath = 'data/LSRW/'
 	
 		file_list = os.listdir(filePath)
 		for file_name in file_list:
@@ -87,14 +66,6 @@ if __name__ == '__main__':
 			for i in range(len(test_list)):
 				test_list[i] = test_list[i].replace("\\", "/")
 			for image in test_list:
-				# image = image
-
-		# test_list = glob.glob(filePath+"/*")
-		# 	#test_list = glob.glob(filePath + file_name + "/66.jpg")
-		# for i in range(len(test_list)):
-		# 	test_list[i] = test_list[i].replace("\\", "/")
-		# for image in test_list:
-		# 		# image = image
 
 
 				print(image)
