@@ -34,9 +34,7 @@ class denoise_net(nn.Module):
         self.e_conv5 = nn.Conv2d(number_f * 2, number_f, 3, 1, 1, bias=True)
         self.e_conv6 = nn.Conv2d(number_f * 2, number_f, 3, 1, 1, bias=True)
         self.e_conv7 = nn.Conv2d(number_f * 2, 3, 3, 1, 1, bias=True)
-        # self.e_conv03 = nn.Conv2d(number_f, 3, 3, 1, 1, bias=True)
-        # self.e_conv7_a = nn.Conv2d(number_f, 3, 3, 1, 1, bias=True)
-        # self.e_conv7_b = nn.Conv2d(number_f, 3, 3, 1, 1, bias=True)
+        
 
         self._initialize_weights()
 
@@ -51,19 +49,17 @@ class denoise_net(nn.Module):
     def forward(self, xo):
 
         x1 = self.relu(self.e_conv1(xo))
-        # p1 = self.maxpool(x1)
+        
         x2 = self.relu(self.e_conv2(x1))
-        # p2 = self.maxpool(x2)
+        
         x3 = self.relu(self.e_conv3(x2))
-        # p3 = self.maxpool(x3)
+       
         x4 = self.relu(self.e_conv4(x3))
-        # print(x4.size())
+      
         x5 = self.relu(self.e_conv5(torch.cat([x3, x4], 1)))
         x6 = self.relu(self.e_conv6(torch.cat([x2, x5], 1)))
         xe = self.sigmoid(self.e_conv7(torch.cat([x1, x6], 1)))
-        # xs = torch.softmax(self.e_conv7(torch.cat([x1, x6], 1)), dim=1)
-        # xs = self.sigmoid(self.e_conv02(x_01))
-        # xg2 = self.sigmoid(self.e_conv03(x_01))
+        
         return xe
 
 
@@ -105,15 +101,7 @@ class light_net(nn.Module):
         self.e_conv7_a = nn.Conv2d(number_f, 3, 3, 1, 1, bias=True)
         self.e_conv7_b = nn.Conv2d(number_f, 3, 3, 1, 1, bias=True)
 
-    # self.e_conv0r = nn.Conv2d(number_f * 2, 18, 3, 1, 1, bias=True)
-    #
-    # self.e_conv14 = nn.Conv2d(number_f, number_f, 3, 1, 1, bias=True)
-    # self.e_conv15 = nn.Conv2d(number_f * 2, number_f, 3, 1, 1, bias=True)
-    # self.e_conv16 = nn.Conv2d(number_f * 2, number_f, 3, 1, 1, bias=True)
-    # self.e_conv1r = nn.Conv2d(number_f * 2, 18, 3, 1, 1, bias=True)
-    # self.maxpool = nn.MaxPool2d(2, stride=2, return_indices=False, ceil_mode=False)
-    # self.upsample = nn.UpsamplingBilinear2d(scale_factor=2)
-    # self.bn = nn.BatchNorm2d(number_f)
+    
         self._initialize_weights()
     def _initialize_weights(self):
         for m in self.modules():
@@ -155,13 +143,10 @@ class light_net(nn.Module):
         xr = torch.cat([x1_a, x2_a, x3_a, x4_a, x5_a, x6_a, x7_a], dim=1)  # , x6_a, x7_a
         xr1 = torch.cat([x1_b, x2_b, x3_b, x4_b, x5_b, x6_b, x7_b], dim=1)  # , x6_b, x7_b
 
-        # x14 = self.relu(self.e_conv14(x3))
-        # x15 = self.relu(self.e_conv15(torch.cat([x14, x3], 1)))
-        # x16 = self.relu(self.e_conv16(torch.cat([x15, x2], 1)))
-        # xr1 = torch.sigmoid(self.e_conv1r(torch.cat([x16, x1], 1)))*0.5+0.5
+       
 
         for i in np.arange(7):
-            # xo = xo + xr[:, 3 * i:3 * i + 3, :, :] * torch.maximum(xo * (xr1[:, 3 * i:3 * i + 3, :, :] - xo) * (1 / xr1[:, 3 * i:3 * i + 3, :, :]),0*xo)
+           
             xo = xo + xr[:, 3 * i:3 * i + 3, :, :] * 1 / (
                         1 + torch.exp(-10 * (-xo + xr1[:, 3 * i:3 * i + 3, :, :] - 0.1))) * xo * (
                              xr1[:, 3 * i:3 * i + 3, :, :] - xo) * (1 / xr1[:, 3 * i:3 * i + 3, :, :])
